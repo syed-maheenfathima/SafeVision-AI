@@ -1,0 +1,15 @@
+venv/
+venv312/
+
+__pycache__/
+*.pyc
+
+.env
+
+.vscode/
+
+uploads/
+static/uploads/
+static/results/
+
+*.log

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Reports — SafeVision AI{% endblock %}
+
+{% block content %}
+<section class="reports-section">
+  <span class="eyebrow">MODEL NOTES</span>
+  <h1>Reports &amp; model details</h1>
+
+  <div class="report-grid">
+    <div class="report-card">
+      <h3>Accident model</h3>
+      <p class="mono-small">models/best.pt</p>
+      <p>YOLOv8 detector trained on domain-specific road-accident imagery. Runs on every uploaded image and on the live accident feed at a {{ '0.35' }} confidence threshold.</p>
+    </div>
+    <div class="report-card">
+      <h3>Helmet model</h3>
+      <p class="mono-small">models/best_helmet.pt</p>
+      <p>Secondary YOLOv8 detector for rider helmet compliance. Loaded only when this file is present; results merge into the same annotated image.</p>
+    </div>
+    <div class="report-card">
+      <h3>Drowsiness pipeline</h3>
+      <p class="mono-small">MediaPipe Face Mesh</p>
+      <p>Tracks eye-aspect-ratio across consecutive frames on the live feed — no trained weights required, since it's a geometric landmark calculation rather than a classifier.</p>
+    </div>
+  </div>
+
+  <div class="lane-divider" aria-hidden="true"></div>
+
+  <p class="lede">
+    Detection history, including every helmet / accident / drowsiness
+    outcome, is written to SQLite (<span class="mono-small">instance/safevision.db</span>)
+    and summarized on the <a href="{{ url_for('dashboard') }}">dashboard</a>.
+  </p>
+</section>
+{% endblock %}

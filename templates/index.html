@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}SafeVision AI — Analyze a Road Image{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">FRAME-BY-FRAME ROAD SAFETY INFERENCE</span>
+    <h1>Point a camera at the road.<br>SafeVision reads what happens next.</h1>
+    <p class="lede">
+      Upload a road image and a YOLOv8 model trained on domain-specific
+      driving footage flags accidents, helmet violations, and other
+      safety-relevant objects — with confidence scores, in seconds.
+    </p>
+  </div>
+
+  <div class="upload-panel viewfinder">
+    <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data" id="upload-form">
+      <label class="dropzone" for="image-input" id="dropzone">
+        <input type="file" id="image-input" name="image" accept=".jpg,.jpeg,.png,.webp" required>
+        <img id="preview-img" class="preview-img" alt="" hidden>
+        <div class="dropzone-copy" id="dropzone-copy">
+          <span class="dropzone-icon">⤒</span>
+          <strong>Drop a road image here</strong>
+          <span>or click to browse — JPG, PNG, WEBP, up to 16MB</span>
+        </div>
+      </label>
+      <button type="submit" class="btn-primary">Run Detection</button>
+    </form>
+  </div>
+</section>
+
+<section class="strip">
+  <div class="strip-item">
+    <span class="strip-label">01</span>
+    <h3>Capture</h3>
+    <p>OpenCV decodes each frame from an upload or a live webcam stream.</p>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">02</span>
+    <h3>Detect</h3>
+    <p>A trained YOLOv8 model scores road-safety objects and violations.</p>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">03</span>
+    <h3>Post-process</h3>
+    <p>Confidence thresholds and app logic decide helmet, accident, and drowsiness status.</p>
+  </div>
+  <div class="strip-item">
+    <span class="strip-label">04</span>
+    <h3>Report</h3>
+    <p>Results render back through Flask and roll up into the dashboard.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const input = document.getElementById('image-input');
+  const preview = document.getElementById('preview-img');
+  const copy = document.getElementById('dropzone-copy');
+  const dropzone = document.getElementById('dropzone');
+
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if (!file) return;
+    preview.src = URL.createObjectURL(file);
+    preview.hidden = false;
+    copy.hidden = true;
+    dropzone.classList.add('has-preview');
+  });
+</script>
+{% endblock %}

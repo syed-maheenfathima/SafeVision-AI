@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Live Feed — SafeVision AI{% endblock %}
+
+{% block content %}
+<div id="drowsy-banner" class="alert-banner" hidden>
+  <span class="alert-dot"></span>
+  <span id="drowsy-banner-text">Drowsiness detected — eyes closed for a sustained period.</span>
+</div>
+
+<section class="live-section">
+  <span class="eyebrow">LIVE WEBCAM INFERENCE</span>
+  <h1>Real-time monitoring streams</h1>
+  <p class="lede">
+    Each feed pulls frames from your webcam through OpenCV and runs them
+    through a dedicated detector. Streams only start once you press play —
+    your camera is never accessed otherwise.
+  </p>
+
+  <div class="feed-grid">
+    <div class="feed-card viewfinder">
+      <div class="feed-head">
+        <h3>Accident Detection</h3>
+        <span class="tag tag-amber">YOLOv8</span>
+      </div>
+      <div class="feed-frame" id="accident-frame">
+        <button class="btn-play" data-feed="accident">▶ Start feed</button>
+      </div>
+    </div>
+
+    <div class="feed-card viewfinder">
+      <div class="feed-head">
+        <h3>Drowsiness Detection</h3>
+        <span class="status-pill status-normal" id="drowsy-status-pill">
+          <span class="status-dot"></span>Normal
+        </span>
+      </div>
+      <div class="feed-frame" id="drowsiness-frame">
+        <button class="btn-play" data-feed="drowsiness">▶ Start feed</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const banner = document.getElementById('drowsy-banner');
+  const bannerText = document.getElementById('drowsy-banner-text');
+  const statusPill = document.getElementById('drowsy-status-pill');
+  let statusPollTimer = null;
+
+  function setNormal() {
+    statusPill.className = 'status-pill status-normal';
+    statusPill.innerHTML = '<span class="status-dot"></span>Normal';
+    banner.hidden = true;
+  }
+
+  function setDrowsy(ear) {
+    statusPill.className = 'status-pill status-drowsy';
+    statusPill.innerHTML = '<span class="status-dot"></span>Drowsy';
+    const earText = (ear !== null && ear !== undefined) ? ` (EAR ${ear})` : '';
+    bannerText.textContent = 'Drowsiness detected — eyes closed for a sustained period' + earText + '.';
+    banner.hidden = false;
+  }
+
+  function startStatusPolling() {
+    if (statusPollTimer) return;
+    statusPollTimer = setInterval(async () => {
+      try {
+        const res = await fetch("{{ url_for('live_status') }}");
+        const data = await res.json();
+        // Only escalate to the "Drowsy" alert when the backend has
+        // confirmed a real, sustained eye-closure (data.drowsy === true).
+        // Any other state — no face in frame, eyes briefly closed, feed
+        // just started, mediapipe unavailable — stays "Normal".
+        if (data.available && data.drowsy === true) {
+          setDrowsy(data.ear);
+        } else {
+          setNormal();
+        }
+      } catch (err) {
+        console.error('Could not poll live status', err);
+        setNormal();
+      }
+    }, 1000);
+  }
+
+  function stopStatusPolling() {
+    if (statusPollTimer) {
+      clearInterval(statusPollTimer);
+      statusPollTimer = null;
+    }
+    setNormal();
+  }
+
+  document.querySelectorAll('.btn-play').forEach((button) => {
+    button.addEventListener('click', () => {
+      const feed = button.dataset.feed;
+      const container = document.getElementById(feed + '-frame');
+      const img = document.createElement('img');
+      img.className = 'feed-stream';
+      img.src = feed === 'accident' ? "{{ url_for('accident_feed') }}" : "{{ url_for('drowsiness_feed') }}";
+      img.alt = feed + ' live detection stream';
+      container.innerHTML = '';
+      container.appendChild(img);
+
+      if (feed === 'drowsiness') {
+        setNormal();
+        startStatusPolling();
+        img.addEventListener('error', stopStatusPolling);
+      }
+    });
+  });
+</script>
+{% endblock %}

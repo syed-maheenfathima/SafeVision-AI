@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Detection Result — SafeVision AI{% endblock %}
+
+{% block content %}
+<section class="result-section">
+  <span class="eyebrow">DETECTION RESULT</span>
+  <h1>Here's what the model found</h1>
+
+  <div class="result-frame viewfinder">
+    <img src="{{ url_for('static', filename=image_path) }}" alt="Annotated detection result">
+  </div>
+
+  <div class="result-actions">
+    <a href="{{ url_for('index') }}" class="btn-secondary">Analyze another image</a>
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">View dashboard</a>
+  </div>
+</section>
+{% endblock %}

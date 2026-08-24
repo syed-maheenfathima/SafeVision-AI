@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SafeVision AI{% endblock %}
+
+{% block content %}
+<section class="dash-section">
+  <span class="eyebrow">RUNNING TALLY</span>
+  <h1>Detection dashboard</h1>
+
+  <div class="stat-grid" id="stat-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total analyzed</span>
+      <span class="stat-value" data-stat="total_detections">—</span>
+    </div>
+    <div class="stat-card stat-danger">
+      <span class="stat-label">Helmet violations</span>
+      <span class="stat-value" data-stat="helmet_violations">—</span>
+    </div>
+    <div class="stat-card stat-safe">
+      <span class="stat-label">Helmet compliant</span>
+      <span class="stat-value" data-stat="helmet_compliant">—</span>
+    </div>
+    <div class="stat-card stat-danger">
+      <span class="stat-label">Accidents detected</span>
+      <span class="stat-value" data-stat="accidents_detected">—</span>
+    </div>
+    <div class="stat-card stat-amber">
+      <span class="stat-label">Drowsiness alerts</span>
+      <span class="stat-value" data-stat="drowsiness_alerts">—</span>
+    </div>
+  </div>
+
+  <div class="lane-divider" aria-hidden="true"></div>
+
+  <h2 class="section-subhead">Recent activity</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Helmet</th>
+          <th>Accident</th>
+          <th>Drowsiness</th>
+        </tr>
+      </thead>
+      <tbody id="recent-body">
+        <tr><td colspan="4" class="empty-row">Loading recent detections…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadStats() {
+    try {
+      const res = await fetch("{{ url_for('dashboard_stats') }}");
+      const data = await res.json();
+
+      document.querySelectorAll('[data-stat]').forEach((el) => {
+        el.textContent = data[el.dataset.stat];
+      });
+
+      const body = document.getElementById('recent-body');
+      if (!data.recent.length) {
+        body.innerHTML = '<tr><td colspan="4" class="empty-row">No detections yet — analyze an image to populate this table.</td></tr>';
+        return;
+      }
+
+      body.innerHTML = data.recent.map((row) => `
+        <tr>
+          <td class="mono">${row.timestamp}</td>
+          <td><span class="pill ${row.helmet === 'Violation' ? 'pill-danger' : 'pill-safe'}">${row.helmet}</span></td>
+          <td>${row.accident}</td>
+          <td><span class="pill ${row.drowsiness === 'Alert' ? 'pill-amber' : 'pill-safe'}">${row.drowsiness}</span></td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      console.error('Could not load dashboard stats', err);
+    }
+  }
+
+  loadStats();
+  // Live-feed drowsiness alerts are logged in the background (see
+  // backend/drowsiness_detector.py), so refresh periodically to reflect
+  // them without requiring a manual reload.
+  setInterval(loadStats, 5000);
+</script>
+{% endblock %}
